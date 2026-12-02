@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS companies(id text PRIMARY KEY,name text NOT NULL);
+CREATE TABLE IF NOT EXISTS teams(company_id text REFERENCES companies(id),id text,name text NOT NULL,PRIMARY KEY(company_id,id));
+CREATE TABLE IF NOT EXISTS users(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,company_id text NOT NULL REFERENCES companies(id),email text UNIQUE NOT NULL,password_hash text NOT NULL,role text NOT NULL CHECK(role IN ('admin','manager','supervisor','agent')),team_id text,agent_id text,active boolean DEFAULT true,FOREIGN KEY(company_id,team_id) REFERENCES teams(company_id,id),CHECK(role <> 'agent' OR agent_id IS NOT NULL),CHECK(role <> 'supervisor' OR team_id IS NOT NULL));
+CREATE TABLE IF NOT EXISTS sessions(token_hash text PRIMARY KEY,user_id bigint REFERENCES users(id) ON DELETE CASCADE,expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS agents(company_id text REFERENCES companies(id),id text,team_id text,PRIMARY KEY(company_id,id),FOREIGN KEY(company_id,team_id) REFERENCES teams(company_id,id));
+CREATE TABLE IF NOT EXISTS events(company_id text REFERENCES companies(id),mode text CHECK(mode IN ('demo','metabase')),event_id text,client_id text NOT NULL,agent_id text NOT NULL,occurred_at timestamptz NOT NULL,payload jsonb NOT NULL,PRIMARY KEY(company_id,mode,event_id));
+CREATE INDEX IF NOT EXISTS events_client_time ON events(company_id,mode,client_id,occurred_at DESC);
+CREATE TABLE IF NOT EXISTS alerts(company_id text REFERENCES companies(id),mode text,event_id text,client_id text NOT NULL,agent_id text NOT NULL,payload jsonb NOT NULL,opened_at timestamptz DEFAULT now(),resolved_at timestamptz,PRIMARY KEY(company_id,mode,event_id));
+CREATE TABLE IF NOT EXISTS sync_logs(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,company_id text REFERENCES companies(id),mode text,created_at timestamptz DEFAULT now(),received integer,error text);
+CREATE TABLE IF NOT EXISTS metabase_queries(company_id text REFERENCES companies(id),id bigint GENERATED ALWAYS AS IDENTITY,question_id integer NOT NULL,mapping jsonb NOT NULL DEFAULT '{}',enabled boolean DEFAULT false,PRIMARY KEY(company_id,id));
