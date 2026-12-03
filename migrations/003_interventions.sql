@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS interventions(company_id text NOT NULL REFERENCES companies(id),event_id text NOT NULL,user_id bigint NOT NULL REFERENCES users(id),action text NOT NULL CHECK(action IN ('acknowledged','escalated','review_requested','note')),note text NOT NULL DEFAULT '',id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS interventions_event ON interventions(company_id,event_id,id DESC);
