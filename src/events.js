@@ -1,5 +1,5 @@
 export const rules={new_client:120,unanswered_message:300,escalate:600,reassign:900};
-export function normalize(e,source='metabase'){if(!e?.event_type||!e.client_id)throw Error('Missing event_type/client_id');const time=new Date(e.occurred_at??Date.now());if(Number.isNaN(time.getTime()))throw Error('Invalid date');return {event_id:String(e.event_id??source+':'+e.event_type+':'+e.client_id+':'+time.toISOString()),event_type:e.event_type,client_id:String(e.client_id),agent_id:String(e.agent_id??''),occurred_at:time.toISOString(),actor_type:String(e.actor_type??'').trim().toLowerCase(),source};}
+export function normalize(e,source='metabase'){if(!e?.event_type||!e.client_id)throw Error('Missing event_type/client_id');const time=new Date(e.occurred_at??Date.now());if(Number.isNaN(time.getTime()))throw Error('Invalid date');return {event_id:String(e.event_id??source+':'+e.event_type+':'+e.client_id+':'+time.toISOString()),event_type:e.event_type,client_id:String(e.client_id),agent_id:String(e.agent_id??''),occurred_at:time.toISOString(),source};}
 // Keep the oldest unanswered obligation; unrelated activity never clears it.
 export function alerts(events,now=Date.now(),settings=rules){
  const states=new Map();
@@ -9,7 +9,7 @@ export function alerts(events,now=Date.now(),settings=rules){
   if(e.event_type==='client.assigned'){s.agent_id=e.agent_id||s.agent_id;s.assigned??=e;}
   else if(!s.agent_id&&e.agent_id)s.agent_id=e.agent_id;
   if(e.event_type==='message.received')s.received??=e;
-  const human=e.event_type==='message.sent'&&e.actor_type==='human';
+  const human=e.event_type==='message.sent';
   if(human){for(const k of ['assigned','received'])if(s[k]&&Date.parse(e.occurred_at)>Date.parse(s[k].occurred_at))s[k]=null;}
   states.set(e.client_id,s);
  }
