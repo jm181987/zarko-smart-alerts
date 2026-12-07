@@ -1,4 +1,4 @@
-import http from 'node:http';import{language,translate,localizePage}from'./i18n.js';import{readFile}from'node:fs/promises';import{alerts,rules}from'./events.js';import{fetchEvents}from'./metabase.js';import{pool,company,init,login,session,ingest,latest,slaEvents,saveAlerts,scope,passwordHash}from'./db.js';
+import http from 'node:http';import{language,translate,translateDiagnostic,localizePage}from'./i18n.js';import{readFile}from'node:fs/promises';import{alerts,rules}from'./events.js';import{fetchEvents}from'./metabase.js';import{pool,company,init,login,session,ingest,latest,slaEvents,saveAlerts,scope,passwordHash}from'./db.js';
 const mode='metabase';await init();
 async function getRules(){return {...rules,...(await pool.query('SELECT rules FROM sla_settings WHERE company_id=$1',[company])).rows[0]?.rules};}
 async function audit(u,action,details){await pool.query('INSERT INTO operation_audit(company_id,user_id,action,details) VALUES($1,$2,$3,$4)',[u.company_id,u.id,action,details]);}
@@ -58,7 +58,7 @@ async function tick(force=false){
  }finally{busy=false;}
 }
 await tick();setInterval(()=>tick(),5000).unref();
-const attempts=new Map();function json(res,status,body){res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(typeof body?.error==='string'?{...body,error:translate(body.error,res.language)}:body));}
+const attempts=new Map();function json(res,status,body){res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});const localized=typeof body?.error==='string'?{...body,error:translate(body.error,res.language)}:body;for(const key of ['rows','logs']){if(Array.isArray(localized?.[key])&&localized[key].some(row=>typeof row?.error==='string'))localized[key]=localized[key].map(row=>typeof row?.error==='string'?{...row,error:translateDiagnostic(row.error,res.language)}:row);}res.end(JSON.stringify(localized));}
 async function body(req){let s='';for await(const chunk of req){s+=chunk;if(s.length>8192)throw Error('Body too large');}return JSON.parse(s);}
 async function html(res,name){const [page,logo]=await Promise.all([readFile(new URL('../public/'+name,import.meta.url),'utf8'),readFile(new URL('../public/logo.webp',import.meta.url))]);const logoUri='data:image/webp;base64,'+logo.toString('base64');const body=localizePage(page,res.language).replaceAll('"/logo.webp"','"'+logoUri+'"').replaceAll("'/logo.webp'","'"+logoUri+"'");res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(body);}
 http.createServer(async(req,res)=>{const path=new URL(req.url,'http://localhost').pathname;res.language=language(req);try{
