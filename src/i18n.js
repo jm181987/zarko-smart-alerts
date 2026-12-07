@@ -21,6 +21,20 @@ function clientLabels(lang){
  const headers=Object.fromEntries(Object.entries(columns).map(([k,v])=>[k,translate(v,lang)]));
  return '<script>const localizedValues='+JSON.stringify(values)+';const localizedColumns='+JSON.stringify(headers)+';function displayValue(key,value){if(value==null)return "—";if(["role","event_type","action"].includes(key))return localizedValues[value]||value;if(key==="team"&&value==="Sin equipo")return '+JSON.stringify(translate('Sin equipo',lang))+';return value;}<\/script>';
 }
+const diagnostic={"settings":["configuración","configuração"],"query configuration":["configuración de consultas","configuração de consultas"],"Metabase fetch":["consulta a Metabase","consulta ao Metabase"],"event ingestion":["importación de eventos","importação de eventos"],"sync log":["registro de sincronización","registro de sincronização"],"alert processing":["procesamiento de alertas","processamento de alertas"],"No active queries":["No hay consultas habilitadas","Não há consultas habilitadas"],"Metabase credentials or question ID missing":["Faltan credenciales o ID de consulta de Metabase","Faltam credenciais ou ID da consulta do Metabase"],"Invalid Metabase URL":["URL de Metabase inválida","URL do Metabase inválida"],"Invalid URL":["URL inválida","URL inválida"],"HTTPS required":["Se requiere HTTPS","HTTPS obrigatório"],"Expected rows array":["Se esperaba una lista de registros","Era esperada uma lista de registros"],"Metabase request timed out":["Tiempo de espera de Metabase agotado","Tempo limite do Metabase excedido"],"Invalid JSON or mapping":["JSON o mapeo inválido","JSON ou mapeamento inválido"],"Metabase connection failed":["Falló la conexión a Metabase","Falha na conexão ao Metabase"],"Unexpected error; check configuration and data":["Error inesperado; revisa la configuración y los datos","Erro inesperado; verifique a configuração e os dados"]};
+export function translateDiagnostic(value,lang){
+ if(typeof value!=='string')return value;
+ const index=lang==='pt'?1:0;
+ const split=value.indexOf(': ');
+ if(split>0){
+  const stage=value.slice(0,split),reason=value.slice(split+2);
+  if(Object.hasOwn(diagnostic,stage)){
+   const detail=Object.hasOwn(diagnostic,reason)?diagnostic[reason][index]:reason.startsWith('Error code ')?(lang==='pt'?'Código de erro ':'Código de error ')+reason.slice(11):reason;
+   return diagnostic[stage][index]+': '+detail;
+  }
+ }
+ return translate(value,lang);
+}
 export function localizePage(page,lang){
  const catalog=lang==='pt'?new Map([...es,...pt]):es;
  // Only replace exact UI literals, not API paths, enum values, or identifiers.
@@ -30,6 +44,6 @@ export function localizePage(page,lang){
  }
  if(lang==='pt')page=page.replace('<html lang="es">','<html lang="pt-BR">').replaceAll("'es-UY'","'pt-BR'");
  const selector='<label class="language-picker" style="display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px">Idioma <select aria-label="Idioma" style="max-width:100%;padding:7px;border-radius:6px;background:#17273a;color:#eaf2ff;border:1px solid #35465e" onchange="document.cookie=\'zarko_lang=\'+this.value+\'; Path=/; Max-Age=31536000; SameSite=Lax\'+(location.protocol===\'https:\'?\'; Secure\':\'\');location.reload()"><option value="es"'+(lang==='es'?' selected':'')+'>Español</option><option value="pt"'+(lang==='pt'?' selected':'')+'>Português (BR)</option></select></label>';
- page=page.replace('</head>',clientLabels(lang)+'</head>');
+ page=page.replace('</head>','<meta property="og:locale" content="'+(lang==='pt'?'pt_BR':'es_UY')+'"><meta property="og:locale:alternate" content="'+(lang==='pt'?'es_UY':'pt_BR')+'">'+clientLabels(lang)+'</head>');
  return page.includes('<div class="nav-search">')?page.replace('<div class="nav-search">',selector+'<div class="nav-search">'):page.replace('<div class="panel">','<div class="panel">'+selector);
 }
